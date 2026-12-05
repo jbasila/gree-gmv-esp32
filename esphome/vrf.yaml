@@ -58,6 +58,8 @@ climate:
   - platform: gree_gmv
     name: "Bedroom 1"
     address: 0xD080
+    vane_position:     # optional select: fixed vane angles and band swings
+      name: "Bedroom 1 Vane"
   - platform: gree_gmv
     name: "Bedroom 2"
     address: 0xD100
@@ -65,6 +67,10 @@ climate:
   - platform: gree_gmv
     name: "Bedroom 3"
     address: 0xD180
+    vane_position:     # optional select: fixed vane angles and band swings
+      name: "Bedroom 3 Vane"
   - platform: gree_gmv
     name: "Bedroom 4"
     address: 0xD200
+    vane_position:     # optional select: fixed vane angles and band swings
+      name: "Bedroom 4 Vane"

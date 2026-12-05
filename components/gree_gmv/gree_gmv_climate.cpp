@@ -9,6 +9,18 @@ namespace esphome::gree_gmv {
 static const char *const TAG = "gree_gmv.climate";
 static const char *const FAN_NAME_VERY_LOW = "Very Low";
 static const char *const FAN_NAME_VERY_HIGH = "Very High";
+// Bus value for each vane select option, in VANE_OPTIONS order (climate.py).
+static const uint8_t VANE_VALUES[] = {SWING_OFF,
+                                      SWING_ON,
+                                      SWING_FIXED_UP,
+                                      SWING_FIXED_MIDDLE_UP,
+                                      SWING_FIXED_MIDDLE,
+                                      SWING_FIXED_MIDDLE_DOWN,
+                                      SWING_FIXED_DOWN,
+                                      SWING_DOWN_BAND,
+                                      SWING_MIDDLE_BAND,
+                                      SWING_UP_BAND};
+static const size_t VANE_COUNT = sizeof(VANE_VALUES) / sizeof(VANE_VALUES[0]);
 
 void GreeGMVClimate::setup() {
   // Custom fan modes live on the entity (traits-level setter is deprecated).
@@ -20,6 +32,7 @@ void GreeGMVClimate::dump_config() {
   ESP_LOGCONFIG(TAG, "  node address: 0x%04X", this->address_);
   static const char *const SWING_NAMES[] = {"none", "vertical", "both"};
   ESP_LOGCONFIG(TAG, "  swing: %s", SWING_NAMES[static_cast<uint8_t>(this->swing_support_)]);
+  if (this->vane_ != nullptr) LOG_SELECT("  ", "Vane position", this->vane_);
 }
 
 climate::ClimateTraits GreeGMVClimate::traits() {
@@ -130,6 +143,15 @@ void GreeGMVClimate::publish_from_bus_() {
                      : v    ? climate::CLIMATE_SWING_VERTICAL
                      : h    ? climate::CLIMATE_SWING_HORIZONTAL
                             : climate::CLIMATE_SWING_OFF;
+  if (this->vane_ != nullptr) {
+    size_t i = 0;
+    while (i < VANE_COUNT && VANE_VALUES[i] != this->swing_v_) i++;
+    if (i == VANE_COUNT) {
+      ESP_LOGW(TAG, "0x%04X: unknown vane position %u", this->address_, this->swing_v_);
+    } else if (!this->vane_->has_state() || this->vane_->active_index() != i) {
+      this->vane_->publish_state(i);
+    }
+  }
   ESP_LOGD(TAG, "'%s' power=%d mode=%u fan=%u swing=%u/%u target=%.1f current=%.1f", this->get_name().c_str(),
            this->power_, this->gree_mode_, this->gree_fan_, this->swing_v_, this->swing_h_, this->target_temperature,
            this->current_temperature);
@@ -187,6 +209,16 @@ void GreeGMVClimate::control(const climate::ClimateCall &call) {
   // No optimistic publish: the unit re-broadcasts the affected register within ~300 ms and that
   // is what we show. A refused change (e.g. heat while the outdoor unit cools) therefore never
   // appears as accepted.
+}
+
+void GreeGMVClimate::write_swing_v(uint8_t value) {
+  // Byte 2 only: horizontal (byte 3) is left as the unit has it.
+  this->parent_->write(this->address_, TYPE_SETTINGS, 2, &value, 1);
+}
+
+void GreeGMVVaneSelect::control(size_t index) {
+  // No optimistic publish, as for the climate: the unit's echo sets the state.
+  if (index < VANE_COUNT) this->parent_->write_swing_v(VANE_VALUES[index]);
 }
 
 }  // namespace esphome::gree_gmv

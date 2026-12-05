@@ -485,6 +485,9 @@ Raw captures are in `captures/`, and the analysis scripts are in `tools/`.
 - **Verified writes:** setpoint, power, mode, fan and vertical swing. Horizontal swing is
   unconfirmed: no unit here has a horizontal louver motor, and a unit echoes a horizontal write back
   as off. A unit with no swing at all still echoes vertical on, so set `swing: none` on it.
+- **Vane position:** the optional `vane_position:` select (per climate) sets the vertical vane to a
+  fixed angle (Up … Down) or a band swing (low / mid / high), which HA's swing modes can't express.
+  Values decoded from a wall remote; see the `0x71` row in `docs/04-protocol.md`.
 - **Heat vs cool:** decided by the mode-master unit (0xD000 here); see `docs/04-protocol.md`.
 - **Unknown fields:** register `0x6F` bits 4/5; several bytes of `0x20`; the outdoor unit's
   registers.
