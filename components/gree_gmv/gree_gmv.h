@@ -29,7 +29,26 @@ enum MessageType : uint8_t {
 
 enum GreeMode : uint8_t { MODE_COOL = 1, MODE_DRY = 2, MODE_FAN = 3, MODE_HEAT = 4 };
 enum GreeFan : uint8_t { FAN_AUTO = 1, FAN_VERY_LOW = 2, FAN_LOW = 3, FAN_MEDIUM = 4, FAN_HIGH = 5, FAN_VERY_HIGH = 6 };
-enum GreeSwing : uint8_t { SWING_OFF = 1, SWING_ON = 2 };
+// 0x71 byte 2 (vertical vane) = Gree IR swing code + 1. 1 stops the vane where it is, 2 is full swing,
+// 3..7 are fixed positions (up .. down), 8/10/12 swing over the lower/middle/upper band. Decoded on
+// 0xD200's wall remote 2026-12-05; names from IRremoteESP8266 ir_Gree.h.
+enum GreeSwing : uint8_t {
+  SWING_OFF = 1,
+  SWING_ON = 2,
+  SWING_FIXED_UP = 3,
+  SWING_FIXED_MIDDLE_UP = 4,
+  SWING_FIXED_MIDDLE = 5,
+  SWING_FIXED_MIDDLE_DOWN = 6,
+  SWING_FIXED_DOWN = 7,
+  SWING_DOWN_BAND = 8,
+  SWING_MIDDLE_BAND = 10,
+  SWING_UP_BAND = 12,
+};
+
+/// True when the vertical vane is moving (full swing or one of the band swings).
+inline bool swing_v_moving(uint8_t v) {
+  return v == SWING_ON || v == SWING_DOWN_BAND || v == SWING_MIDDLE_BAND || v == SWING_UP_BAND;
+}
 
 /// One chunk of a register: bytes [base, base+data.size()) of the node's register space for `type`.
 /// Units send long registers as 7-byte chunks (byte 0 of the frame = offset). After a write they

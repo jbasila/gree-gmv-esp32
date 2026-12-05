@@ -123,7 +123,8 @@ void GreeGMVClimate::publish_from_bus_() {
       break;
   }
   // Hide louvers the unit lacks: e.g. a unit with no swing still echoes swing V on after a write.
-  bool v = this->swing_v_ == SWING_ON && this->swing_support_ != SwingSupport::NONE;
+  // Band swings (8/10/12) count as vertical swing; fixed vane positions (3..7) as off.
+  bool v = swing_v_moving(this->swing_v_) && this->swing_support_ != SwingSupport::NONE;
   bool h = this->swing_h_ == SWING_ON && this->swing_support_ == SwingSupport::BOTH;
   this->swing_mode = v && h ? climate::CLIMATE_SWING_BOTH
                      : v    ? climate::CLIMATE_SWING_VERTICAL

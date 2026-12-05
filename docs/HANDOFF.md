@@ -134,6 +134,6 @@ swing 1 off 2 on), 0x73 setpoint/min/max LE16 0.1 °C, 0x20 room temp (byte0 −
 
 - 0x6F bits 4/5 (`0x20`/`0x30` on idle units); 0x20 bytes 2/4/6..9; ODU registers (0x400 family).
 - Answered 2026-11-26: the living-room unit (0xD000) is the mode master; others are forced to its heat/cool ~9 s after a conflicting write (`docs/04-protocol.md`, Mode master). Open: fan/dry on a non-master unit.
-- 0x71 swing value 3 (seen on 0xD200).
+- Answered 2026-12-05: 0x71 vertical swing values 3..7 are fixed vane positions, 8/10/12 band swings (`docs/04-protocol.md`, 0x71 row).
 - The gateway's `myid:72F`: no frame from the gateway other than `1CBF` writes was identified.
 - Horizontal swing: no unit here has a louver motor for it, so a positive write is unconfirmed.
