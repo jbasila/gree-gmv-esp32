@@ -1,4 +1,5 @@
 #include "gree_gmv.h"
+#include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
 
 namespace esphome::gree_gmv {
@@ -14,6 +15,7 @@ void GreeGMV::setup() {
 void GreeGMV::dump_config() {
   ESP_LOGCONFIG(TAG, "Gree GMV hub: %u unit(s)", (unsigned) this->units_.size());
   for (auto *u : this->units_) ESP_LOGCONFIG(TAG, "  node 0x%04X", u->get_address());
+  for (auto n : this->trace_nodes_) ESP_LOGCONFIG(TAG, "  tracing raw frames from 0x%04X", n);
 }
 
 void GreeGMV::on_frame_(uint32_t can_id, bool extended, bool rtr, const std::vector<uint8_t> &data) {
@@ -40,6 +42,16 @@ void GreeGMV::on_frame_(uint32_t can_id, bool extended, bool rtr, const std::vec
     bool indoor = (node & 0xF000) == 0xD000;
     ESP_LOGI(TAG, "discovered %s at address 0x%04X%s", kind, node, (indoor && !configured) ? " (not configured)" : "");
   }
+  if (this->trace_nodes_.count(node)) {
+    uint32_t key = (uint32_t) node << 16 | msg.type << 8 | data[0];
+    auto &last = this->trace_last_[key];
+    if (last != chunk) {
+      last = chunk;
+      char hex[format_hex_pretty_size(8)];
+      ESP_LOGD(TAG, "raw 0x%04X type 0x%02X off=%u: %s", node, msg.type, data[0], format_hex_pretty_to(hex, chunk, ' '));
+    }
+  }
+
   uint8_t idx;
   if (msg.type == TYPE_IDENTITY && (node & 0xF000) == 0xD000 && msg.get(16, idx) &&
       this->identified_nodes_.insert(node).second) {

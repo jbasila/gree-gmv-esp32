@@ -3,6 +3,7 @@
 #include "esphome/core/component.h"
 #include "esphome/components/canbus/canbus.h"
 
+#include <map>
 #include <set>
 #include <vector>
 
@@ -81,6 +82,7 @@ class GreeGMV : public Component {
  public:
   void set_canbus(canbus::Canbus *bus) { this->canbus_ = bus; }
   void register_unit(GreeGMVUnit *unit) { this->units_.push_back(unit); }
+  void add_trace_node(uint16_t node) { this->trace_nodes_.insert(node); }
 
   void setup() override;
   void dump_config() override;
@@ -96,6 +98,8 @@ class GreeGMV : public Component {
   std::vector<GreeGMVUnit *> units_;
   std::set<uint16_t> seen_nodes_;      // for discovery logging
   std::set<uint16_t> identified_nodes_;
+  std::set<uint16_t> trace_nodes_;                   // debug: log raw status frames on change
+  std::map<uint32_t, std::vector<uint8_t>> trace_last_;  // key: node << 16 | type << 8 | offset
 };
 
 }  // namespace esphome::gree_gmv
