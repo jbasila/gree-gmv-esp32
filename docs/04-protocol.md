@@ -27,7 +27,7 @@ The low 16 bits split into a **node address** (bits 15..7, i.e. multiples of 0x8
 | 0xD180 | IDU 4 | `... 04 00 04 00` |
 | 0xD200 | IDU 5 | `... 05 00 05 00` |
 | 0xC400 | ODU | big type 0x10 (41 bytes), types 0x27/0x28/0x31/0x32 unique to it |
-| ? | CoolAutomation gateway | reports `myid:72F`; no frames attributed yet (it transmits rarely) |
+| ? | CoolAutomation gateway | reports `myid:72F`; no frames attributed yet (it transmits rarely). Removed from the bus 2026-12-06 |
 
 ## Transport: segmented messages
 
@@ -113,7 +113,8 @@ arrive rather than reassembling (the ESPHome component does this). The 0x21 stat
 | 0x73 | 4..5 | max setpoint | LE16, 0.1 °C (300 = 30.0) |
 | 0x21 | 0 | mode (status) | mirrors 0x71[0] |
 | 0x21 | 1 | fan (status) | 0x71[1] + 1; `01` when off |
-| 0x20 | 0 | room temp | °C = value − 100. Matched 4 of 5 idle units exactly; the running unit read 2 °C above the app (Gree cooling-mode ambient compensation, presumably). Byte 5 duplicates byte 0. |
+| 0x20 | 0 | control temp | °C = value − 100. The temperature the unit regulates on: the sensor chosen in the wired controller's parameters, plus that mode's offset (see [Control vs return-air temperature](#control-vs-return-air-temperature-2026-12-07)). This is what HA shows. Matched 4 of 5 idle units exactly; the running unit read 2 °C above the app (a per-mode offset, presumably). |
+| 0x20 | 5 | return-air temp | °C = value − 100. The indoor unit's own return-air sensor. Equals byte 0 when the unit uses that sensor with no offset, and in fan mode; can differ by 10 °C+ otherwise |
 | 0x20 | 1, 3 | coil temps | °C = value − 100 (running cooling unit: 1 °C and 7 °C; idle units ≈ room temp) |
 | 0x20 | 2, 4, 6 | ? | 0x46 (= −30) on an idle unit → probably "n/a"; different encoding or absent sensor |
 | 0x20 | 7, 8 | ? | 0x64 = 100 % / 0x7F / 0x7D |
@@ -139,11 +140,35 @@ Seen on the bus (stock ESPHome 2026.11.1 driver, all writes from HA):
 - `gree_gmv` follows the unit's broadcast, so the HA entity flips to the forced mode by itself; no
   extra handling needed.
 - 0xD180's room temperature (0x20 byte 0) dropped 25 → 23 °C right after the switch: probably a
-  different sensor or compensation per mode.
+  per-mode offset, see the next section.
 - The October note "heat refused while ODU cools: state never changed" may come from a capture that
   did not wait long enough to see the accept-then-override.
 - Untested: whether fan/dry on a non-master unit are left alone, and whether a non-master write ever
   changes the master.
+
+### Control vs return-air temperature (2026-12-07)
+
+Bedroom 2 (0xD100) showed ~15 °C in heat and off but 22–24 °C in fan, cool and dry, and in heat it never
+stopped heating. Traced with `trace_nodes: [0xD100]` (2026-12-06): in fan mode 0x20 byte 0 = byte 5 on
+every frame; in heat/off byte 0 = 15–16 °C while byte 5 (return air) = 26–30 °C. So byte 0 is the unit's
+*control* temperature, not necessarily the air at the unit.
+
+Cause: an installer parameter on the wired controller. The **heating temperature offset was −6**.
+Setting it to 0 (and the sensor source to the in-room wired-controller thermostat) fixed it on
+2026-12-07, guided by the manufacturer's technician by phone: byte 0 went 16 → 24 °C within six minutes
+and has matched in every mode since; heat now holds the setpoint.
+
+Wired-controller parameter menu, as walked through by phone (key sequence reliable, parameter
+numbers from memory, so check what the screen says before changing anything):
+
+1. Hold **Function** for 5 s until `C000` shows.
+2. Press **Mode** 3 times.
+3. Hold **Function** for 5 s: `P000`, the parameter list.
+4. Around `P020`: which sensor the unit regulates on (return air or the in-room thermostat).
+5. Around `P022`: temperature offset per mode (heating was −6).
+
+If one unit's temperature in HA is off by a fixed amount in one mode only, check these parameters
+before suspecting the bridge: the bridge reports what the unit broadcasts.
 
 ### Room mapping
 

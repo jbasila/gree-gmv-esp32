@@ -423,6 +423,7 @@ Lid-only changes (`SNAP_IN`, `LIP_CLR`, posts, `TERM_EXTRA`) only need the lid r
 | Home Assistant stays "unavailable" after a USB reflash | API session didn't reconnect | ESPHome integration → device → **Reload**. |
 | Heat doesn't stick on one unit | The system is in cooling | Expected on a VRF, see the note in step 9. |
 | Room temperature reads ~2 °C high while cooling | Unit-side compensation | The unit reports it this way; the vendor app shows a corrected value. |
+| One unit's temperature is several °C off in one mode only (e.g. ~15 °C in heat, fine in fan), and it never reaches the setpoint | A per-mode temperature offset or sensor choice in the wired controller's installer parameters | Not a bridge bug: HA shows what the unit regulates on. Check the parameters on the wired controller, see [protocol notes](04-protocol.md#control-vs-return-air-temperature-2026-12-07). |
 | Transceiver test "fails" with TX held low for a long time | TJA1051 dominant timeout | Expected. Use the pulse test (`c3-tx-loop-test.yaml`). |
 
 ---

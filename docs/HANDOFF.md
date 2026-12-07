@@ -1,4 +1,4 @@
-# Handoff (updated 2026-11-26)
+# Handoff (updated 2026-12-07)
 
 Mission board: https://claude.ai/artifact/TAZi4F15ReSUnMVf4ioiMw (open follow-ups live there).
 
@@ -48,18 +48,19 @@ Termination switch **OFF**. No VIO pin on this board: Vcc is the logic supply. A
 - `vrf_api_key` rotated 2026-10-27 (local `secrets.yaml`, the add-on's secrets, and the HA integration).
 - Both AliExpress "SN65HVD230" modules are fakes (5 V dies; receive only). Not used. The Waveshare
   SN65HVD230 board (ordered 2026-10-18) has not arrived; it is a spare. The XIAO ESP32-C3 order is now a spare too.
-- Changes from the iocControl app / cloud appear on the bus as `observed write` (gateway's 1CBF frames);
-  our own writes log as `write 0x1CBF...`. Use that to tell them apart.
+- Changes from another controller appear on the bus as `observed write` (1CBF frames from someone
+  else); our own writes log as `write 0x1CBF...`. While the CoolAutomation gateway was on the bus
+  (until 2026-12-06) its iocControl app/cloud changes showed up this way.
 - After reflashing over USB, HA may not reconnect on its own; ESPHome integration → vrf → Reload.
 - `components/esp32_can/` override removed 2026-11-26: the HA add-on runs ESPHome 2026.11.1, whose
   stock driver has bus-off recovery and 20 kbps on classic ESP32. ESPHome ≥ 2026.11 is now required.
 
 ## Next: the enclosure
 
-1. Decision so far: **keep the gateway on the bus** (iocControl app, fallback; its changes show in HA
-   as `observed write`). Option to ask the dealer about a CoolAutomation local-control licence.
-2. If the gateway is ever removed: first measure CANH–CANL powered off with and without it. 60 Ω → 120 Ω
-   means it held a terminator → set the CAN Pal termination switch ON. Removing it loses iocControl/cloud.
+1. **The CoolAutomation gateway was removed on 2026-12-06**: no iocControl app or cloud fallback any
+   more; HA via this board is the only remote control. The bus has been clean since.
+2. Still to do at the next power-down: measure CANH–CANL. 60 Ω is fine; 120 Ω means the gateway held a
+   terminator → set the CAN Pal termination switch ON.
 3. **Enclosure draft is ready, waiting for a test print** (2026-10-27). `enclosure/vrf_box.py` writes
    `vrf-box-base.stl` + `vrf-box-lid.stl`; **not committed yet**: commit after the print fits.
    - **Print 1 (2026-10-28):** 10 mm gap too long for the soldered wires (max 6 mm); boards loose
@@ -127,7 +128,7 @@ write, `0x1CFF` = polls. Node = bits 15..7 (IDU n at 0xD000 + 0x80·(n−1), ODU
 6..0. Registers are sent as 7-byte chunks, frame byte 0 = offset. Writes: `[offset, bitmask of bytes,
 values...]`; the unit echoes the first chunk of the register within ~0.5 s. Registers: 0x6F power
 (bit0), 0x71 mode/fan/swingV/swingH (mode 1 cool 2 dry 3 fan 4 heat; fan 1 auto..6 very high;
-swing 1 off 2 on), 0x73 setpoint/min/max LE16 0.1 °C, 0x20 room temp (byte0 − 100 °C), 0x10 identity
+swing 1 off 2 on), 0x73 setpoint/min/max LE16 0.1 °C, 0x20 control temp (byte0 − 100 °C; byte 5 = return air), 0x10 identity
 (byte 16 = unit index).
 
 ## Open questions
@@ -135,5 +136,6 @@ swing 1 off 2 on), 0x73 setpoint/min/max LE16 0.1 °C, 0x20 room temp (byte0 −
 - 0x6F bits 4/5 (`0x20`/`0x30` on idle units); 0x20 bytes 2/4/6..9; ODU registers (0x400 family).
 - Answered 2026-11-26: the living-room unit (0xD000) is the mode master; others are forced to its heat/cool ~9 s after a conflicting write (`docs/04-protocol.md`, Mode master). Open: fan/dry on a non-master unit.
 - Answered 2026-12-05: 0x71 vertical swing values 3..7 are fixed vane positions, 8/10/12 band swings (`docs/04-protocol.md`, 0x71 row).
-- The gateway's `myid:72F`: no frame from the gateway other than `1CBF` writes was identified.
+- The gateway's `myid:72F`: no frame from the gateway other than `1CBF` writes was identified (gateway removed 2026-12-06).
+- Answered 2026-12-07: 0x20 byte 0 is the control temperature (sensor + per-mode offset from the wired controller's parameters), byte 5 the return air. Bedroom 2's "15 °C in heat" was a −6 heating offset, fixed at the controller (`docs/04-protocol.md`, Control vs return-air temperature).
 - Horizontal swing: no unit here has a louver motor for it, so a positive write is unconfirmed.
